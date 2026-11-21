@@ -1,26 +1,36 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import {
   emptyUser,
   useAccountContext,
+  type User,
 } from "../../../../account/AccountContext";
-import { useEnrollmentsStore } from "../../../../store/enrollmentsStore";
 import { FaUserCircle } from "react-icons/fa";
-import * as db from "../../../../database";
+import * as client from "../../../../account/client";
+import * as coursesClient from "../../../client";
 export default function PeopleTable() {
   const { cid } = useParams<{ cid: string }>();
   const { currentUser } = useAccountContext();
-  const enrollments = useEnrollmentsStore((state) => state.enrollments);
-  const enroll = useEnrollmentsStore((state) => state.enroll);
-  const unenroll = useEnrollmentsStore((state) => state.unenroll);
+  const [users, setUsers] = useState<User[]>([]);
+  const [enrolled, setEnrolled] = useState<User[]>([]);
   const [user, setUser] = useState(emptyUser);
   const canManage = !currentUser || currentUser.role === "FACULTY";
-  const enrolled = db.users.filter((usr) =>
-    enrollments.some(
-      (enrollment) => enrollment.user === usr._id && enrollment.course === cid,
-    ),
-  );
+  const fetchUsers = async () => {
+    setUsers(await client.findAllUsers());
+    setEnrolled(await client.findUsersForCourse(cid));
+  };
+  useEffect(() => {
+    fetchUsers();
+  }, [cid]);
+  const enroll = async (userId: string) => {
+    await coursesClient.enrollIntoCourse(userId, cid);
+    await fetchUsers();
+  };
+  const unenroll = async (userId: string) => {
+    await coursesClient.unenrollFromCourse(userId, cid);
+    await fetchUsers();
+  };
   return (
     <div id="wd-people-table" className="overflow-x-auto">
       {canManage && (
@@ -31,13 +41,13 @@ export default function PeopleTable() {
             value={user._id}
             onChange={(e) =>
               setUser(
-                db.users.find((item) => item._id === e.target.value) ??
+                users.find((item) => item._id === e.target.value) ??
                   emptyUser,
               )
             }
           >
             <option value="">Select a person</option>
-            {db.users
+            {users
               .filter(
                 (item) => !enrolled.some((person) => person._id === item._id),
               )
@@ -52,7 +62,7 @@ export default function PeopleTable() {
             className="rounded bg-green-600 px-3 py-1.5 text-sm font-medium text-white"
             disabled={!user._id}
             onClick={() => {
-              enroll(user._id, cid);
+              enroll(user._id);
               setUser(emptyUser);
             }}
           >
@@ -92,7 +102,7 @@ export default function PeopleTable() {
                   <button
                     type="button"
                     className="rounded bg-red-600 px-2 py-0.5 text-sm font-medium text-white"
-                    onClick={() => unenroll(user._id, cid)}
+                    onClick={() => unenroll(user._id)}
                   >
                     Remove
                   </button>

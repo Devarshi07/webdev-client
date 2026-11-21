@@ -1,21 +1,35 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useAccountContext } from "../../../account/AccountContext";
-import { useAssignmentsStore } from "../../../store/assignmentsStore";
 import { FaPlus, FaSearch } from "react-icons/fa";
 import AssignmentItem from "./AssignmentItem";
 import AssignmentDeleteDialog from "./AssignmentDeleteDialog";
+import * as client from "./client";
+type Assignment = {
+  _id: string;
+  title: string;
+  available: string;
+  due: string;
+  points: number;
+};
 export default function Assignments() {
   const { cid } = useParams<{ cid: string }>();
   const { currentUser } = useAccountContext();
   const canManage = !currentUser || currentUser.role === "FACULTY";
-  const assignments = useAssignmentsStore((state) => state.assignments);
-  const deleteAssignment = useAssignmentsStore(
-    (state) => state.deleteAssignment,
-  );
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const fetchAssignments = async () => {
+    setAssignments(await client.findAssignmentsForCourse(cid));
+  };
+  useEffect(() => {
+    fetchAssignments();
+  }, [cid]);
+  const deleteAssignment = async (assignmentId: string) => {
+    await client.deleteAssignment(assignmentId);
+    setAssignments(assignments.filter((a) => a._id !== assignmentId));
+  };
   return (
     <div id="wd-assignments">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -61,26 +75,24 @@ export default function Assignments() {
         </button>
       </h3>
       <ul id="wd-assignment-list" className="m-0 list-none p-0">
-        {assignments
-          .filter((assignment) => assignment.course === cid)
-          .map((assignment) => (
-            <AssignmentItem
-              key={assignment._id}
-              cid={cid}
-              aid={assignment._id}
-              title={assignment.title}
-              onDelete={
-                canManage ? () => setDeleteId(assignment._id) : undefined
-              }
-              details={`Multiple Modules | Not available until ${assignment.available} | Due ${assignment.due} | ${assignment.points} pts`}
-            />
-          ))}
+        {assignments.map((assignment) => (
+          <AssignmentItem
+            key={assignment._id}
+            cid={cid}
+            aid={assignment._id}
+            title={assignment.title}
+            onDelete={
+              canManage ? () => setDeleteId(assignment._id) : undefined
+            }
+            details={`Multiple Modules | Not available until ${assignment.available} | Due ${assignment.due} | ${assignment.points} pts`}
+          />
+        ))}
       </ul>
       <AssignmentDeleteDialog
         show={deleteId !== null}
         handleClose={() => setDeleteId(null)}
         deleteAssignment={() => {
-          if (deleteId) deleteAssignment(cid, deleteId);
+          if (deleteId) deleteAssignment(deleteId);
         }}
       />
     </div>

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAccountContext, type User } from "../AccountContext";
+import * as client from "../client";
 export default function Profile() {
   const [profile, setProfile] = useState<User | null>(null);
   const { currentUser, setCurrentUser } = useAccountContext();
@@ -13,7 +14,13 @@ export default function Profile() {
     }
     setProfile(currentUser);
   }, [currentUser, router]);
-  const signout = () => {
+  const updateProfile = async () => {
+    if (!profile) return;
+    const updatedProfile = await client.updateUser(profile);
+    setCurrentUser(updatedProfile);
+  };
+  const signout = async () => {
+    await client.signout();
     setCurrentUser(null);
     router.push("/account/signin");
   };
@@ -86,7 +93,7 @@ export default function Profile() {
         type="button"
         id="wd-update-profile"
         className="mb-2 rounded bg-green-600 px-3 py-2 text-white"
-        onClick={() => setCurrentUser(profile)}
+        onClick={updateProfile}
       >
         Update
       </button>

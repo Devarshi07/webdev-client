@@ -79,6 +79,26 @@ export default function TOC() {
         })}
         <li>
           <a
+            id="wd-node-server-link"
+            href={process.env.NEXT_PUBLIC_HTTP_SERVER}
+            className="rounded px-3 py-1.5"
+          >
+            Node Server
+          </a>
+        </li>
+        <li>
+          <a
+            id="wd-github-server"
+            href="https://github.com/Devarshi07/webdev-server"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded px-3 py-1.5"
+          >
+            Node GitHub repository
+          </a>
+        </li>
+        <li>
+          <a
             href="https://github.com/Devarshi07/webdev-client"
             id="wd-github"
             target="_blank"

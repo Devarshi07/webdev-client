@@ -1,44 +1,50 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAccountContext } from "../../../../account/AccountContext";
-import {
-  useAssignmentsStore,
-  type Assignment,
-} from "../../../../store/assignmentsStore";
+import * as client from "../client";
+type Assignment = {
+  _id: string;
+  course: string;
+  title: string;
+  description: string;
+  points: number;
+  due: string;
+  available: string;
+  until: string;
+};
 
 export default function AssignmentEditor() {
   const { cid, aid } = useParams<{ cid: string; aid: string }>();
   const router = useRouter();
   const { currentUser } = useAccountContext();
-  const existing = useAssignmentsStore((state) =>
-    state.assignments.find((item) => item._id === aid && item.course === cid),
-  );
-  const addAssignment = useAssignmentsStore((state) => state.addAssignment);
-  const updateAssignment = useAssignmentsStore(
-    (state) => state.updateAssignment,
-  );
-  const [assignment, setAssignment] = useState<Assignment>(
-    existing ?? {
-      _id: "",
-      course: cid,
-      title: "",
-      description: "",
-      points: 100,
-      due: "",
-      available: "",
-      until: "",
-    },
-  );
+  const [assignment, setAssignment] = useState<Assignment>({
+    _id: "",
+    course: cid,
+    title: "",
+    description: "",
+    points: 100,
+    due: "",
+    available: "",
+    until: "",
+  });
+  const fetchAssignment = async () => {
+    const assignments = await client.findAssignmentsForCourse(cid);
+    const existing = assignments.find((item: Assignment) => item._id === aid);
+    if (existing) setAssignment(existing);
+  };
+  useEffect(() => {
+    if (aid !== "new") fetchAssignment();
+  }, [aid]);
   const canManage = !currentUser || currentUser.role === "FACULTY";
   const listUrl = `/courses/${cid}/assignments`;
-  if (aid === "new" ? !canManage : !existing) {
+  if (aid === "new" ? !canManage : assignment._id !== aid) {
     return <Link href={listUrl}>Back to Assignments</Link>;
   }
-  const save = () => {
-    if (aid === "new") addAssignment(assignment);
-    else updateAssignment(assignment);
+  const save = async () => {
+    if (aid === "new") await client.createAssignmentForCourse(cid, assignment);
+    else await client.updateAssignment(assignment);
     router.push(listUrl);
   };
 

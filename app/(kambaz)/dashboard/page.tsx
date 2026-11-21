@@ -1,31 +1,75 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAccountContext } from "../account/AccountContext";
-import { useEnrollmentsStore } from "../store/enrollmentsStore";
 import CourseCard from "./CourseCard";
-import {
-  emptyCourse,
-  useCoursesStore,
-  type Course,
-} from "../store/coursesStore";
+import * as client from "../courses/client";
+type Course = {
+  _id: string;
+  name: string;
+  number: string;
+  startDate: string;
+  endDate: string;
+  term: string;
+  department: string;
+  credits: number;
+  description: string;
+  image: string;
+};
+const emptyCourse: Course = {
+  _id: "0",
+  name: "New Course",
+  number: "New Number",
+  startDate: "2023-09-10",
+  endDate: "2023-12-15",
+  term: "",
+  department: "D123",
+  credits: 4,
+  description: "New Description",
+  image: "/images/reactjs.jpg",
+};
 export default function Dashboard() {
-  const courses = useCoursesStore((state) => state.courses);
-  const addCourse = useCoursesStore((state) => state.addCourse);
-  const updateCourse = useCoursesStore((state) => state.updateCourse);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [myCourses, setMyCourses] = useState<Course[]>([]);
   const [course, setCourse] = useState<Course>(emptyCourse);
   const { currentUser } = useAccountContext();
   const [showAllCourses, setShowAllCourses] = useState(false);
-  const enrollments = useEnrollmentsStore((state) => state.enrollments);
-  const enroll = useEnrollmentsStore((state) => state.enroll);
-  const unenroll = useEnrollmentsStore((state) => state.unenroll);
-  const isEnrolled = (id: string) =>
-    enrollments.some(
-      (item) => item.user === currentUser?._id && item.course === id,
-    );
-  const visibleCourses =
-    currentUser && !showAllCourses
-      ? courses.filter((c) => isEnrolled(c._id))
-      : courses;
+  const fetchCourses = async () => {
+    try {
+      const allCourses = await client.fetchAllCourses();
+      setCourses(allCourses);
+      if (currentUser) {
+        const enrolledCourses = await client.findMyCourses();
+        setMyCourses(enrolledCourses);
+      }
+    } catch {
+      setCourses([]);
+    }
+  };
+  useEffect(() => {
+    fetchCourses();
+  }, [currentUser]);
+  const onAddCourse = async () => {
+    await client.createCourse(course);
+    await fetchCourses();
+  };
+  const onUpdateCourse = async () => {
+    await client.updateCourse(course);
+    await fetchCourses();
+  };
+  const onDeleteCourse = async (courseId: string) => {
+    await client.deleteCourse(courseId);
+    await fetchCourses();
+  };
+  const enroll = async (userId: string, courseId: string) => {
+    await client.enrollIntoCourse(userId, courseId);
+    await fetchCourses();
+  };
+  const unenroll = async (userId: string, courseId: string) => {
+    await client.unenrollFromCourse(userId, courseId);
+    await fetchCourses();
+  };
+  const isEnrolled = (id: string) => myCourses.some((c) => c._id === id);
+  const visibleCourses = currentUser && !showAllCourses ? myCourses : courses;
   const canManage = !currentUser || currentUser.role === "FACULTY";
   return (
     <div id="wd-dashboard">
@@ -51,7 +95,7 @@ export default function Dashboard() {
               type="button"
               className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
               id="wd-add-new-course-click"
-              onClick={() => addCourse(course)}
+              onClick={onAddCourse}
             >
               Add
             </button>
@@ -59,7 +103,7 @@ export default function Dashboard() {
               type="button"
               className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
               id="wd-update-course-click"
-              onClick={() => updateCourse(course)}
+              onClick={onUpdateCourse}
             >
               Update
             </button>
@@ -113,6 +157,7 @@ export default function Dashboard() {
               course={c}
               canManage={canManage}
               onEdit={() => setCourse(c)}
+              onDelete={() => onDeleteCourse(c._id)}
             />
             {currentUser &&
               (isEnrolled(c._id) ? (

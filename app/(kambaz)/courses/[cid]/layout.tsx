@@ -1,12 +1,11 @@
 "use client";
-import { ReactNode, useState } from "react";
-import { redirect, useParams } from "next/navigation";
+import { ReactNode, useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { FaAlignJustify } from "react-icons/fa6";
 import CourseNavigation from "./Navigation";
 import Breadcrumb from "./Breadcrumb";
-import { useCoursesStore } from "../../store/coursesStore";
 import { useAccountContext } from "../../account/AccountContext";
-import { useEnrollmentsStore } from "../../store/enrollmentsStore";
+import * as client from "../client";
 export default function CoursesLayout({
   children,
 }: Readonly<{
@@ -14,20 +13,25 @@ export default function CoursesLayout({
 }>) {
   const { cid } = useParams();
   const courseId = typeof cid === "string" ? cid : "";
-  const courses = useCoursesStore((state) => state.courses);
-  const course = courses.find((c) => c._id === courseId);
+  const [course, setCourse] = useState<{ _id: string; name: string } | undefined>(undefined);
   const [showCourseNav, setShowCourseNav] = useState(true);
   const { currentUser } = useAccountContext();
-  const enrollments = useEnrollmentsStore((state) => state.enrollments);
-  if (
-    !course ||
-    (currentUser &&
-      !enrollments.some(
-        (item) => item.user === currentUser._id && item.course === courseId,
-      ))
-  ) {
-    redirect("/dashboard");
-  }
+  const router = useRouter();
+  const fetchCourse = async () => {
+    const courses = currentUser
+      ? await client.findMyCourses()
+      : await client.fetchAllCourses();
+    const found = courses.find((c: { _id: string }) => c._id === courseId);
+    if (!found) {
+      router.push("/dashboard");
+      return;
+    }
+    setCourse(found);
+  };
+  useEffect(() => {
+    fetchCourse();
+  }, [courseId, currentUser]);
+  if (!course) return null;
   return (
     <div id="wd-courses">
       <h2 className="text-2xl font-semibold text-red-600">
