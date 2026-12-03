@@ -1,44 +1,43 @@
 "use client";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Module, { type CourseModule } from "./Module";
 import ModulesControls from "./ModulesControls";
 import * as client from "../../client";
+import { useModulesStore } from "../../../store/modulesStore";
 
 export default function Modules() {
   const { cid } = useParams();
   const courseId = String(cid);
-  const [modules, setModules] = useState<CourseModule[]>([]);
-  const fetchModules = async () => {
+  const modules = useModulesStore((state) => state.modules);
+  const setModules = useModulesStore((state) => state.setModules);
+  const addModule = useModulesStore((state) => state.addModule);
+  const deleteModule = useModulesStore((state) => state.deleteModule);
+  const updateModule = useModulesStore((state) => state.updateModule);
+  const editModule = useModulesStore((state) => state.editModule);
+  const load = async () => {
     setModules(await client.findModulesForCourse(courseId));
   };
   useEffect(() => {
-    fetchModules();
+    load();
   }, [courseId]);
-  const onCreateModuleForCourse = async (moduleName: string) => {
-    const newModule = await client.createModuleForCourse(courseId, {
+  const onAddModule = async (moduleName: string) => {
+    const created = await client.createModuleForCourse(courseId, {
       name: moduleName,
-      course: courseId,
     });
-    setModules([...modules, newModule]);
+    addModule(created);
   };
   const onRemoveModule = async (moduleId: string) => {
     await client.deleteModule(moduleId);
-    setModules(modules.filter((m) => m._id !== moduleId));
-  };
-  const editModule = (moduleId: string) => {
-    setModules(modules.map((m) => (m._id === moduleId ? { ...m, editing: true } : m)));
-  };
-  const updateModule = (module: CourseModule) => {
-    setModules(modules.map((m) => (m._id === module._id ? module : m)));
+    deleteModule(moduleId);
   };
   const onUpdateModule = async (module: CourseModule) => {
     await client.updateModule(module);
-    setModules(modules.map((m) => (m._id === module._id ? module : m)));
+    updateModule(module);
   };
   return (
     <div>
-      <ModulesControls addModule={onCreateModuleForCourse} />
+      <ModulesControls addModule={onAddModule} />
       <ul id="wd-modules" className="m-0 list-none p-0">
         {modules.map((module) => (
           <Module

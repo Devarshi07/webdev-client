@@ -6,9 +6,11 @@ import PeopleDetails from "./Details";
 export default function PeopleTable({
   users = [],
   fetchUsers,
+  onRemove,
 }: {
   users?: User[];
   fetchUsers?: () => void;
+  onRemove?: (userId: string) => void;
 }) {
   const [showDetails, setShowDetails] = useState(false);
   const [showUserId, setShowUserId] = useState<string | null>(null);
@@ -29,6 +31,9 @@ export default function PeopleTable({
             <th className="p-2">Role</th>
             <th className="p-2">Last Activity</th>
             <th className="p-2">Total Activity</th>
+            {onRemove && (
+              <th className="p-2">Actions</th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -49,6 +54,17 @@ export default function PeopleTable({
               <td className="wd-role p-2">{user.role}</td>
               <td className="wd-last-activity p-2">{user.lastActivity}</td>
               <td className="wd-total-activity p-2">{user.totalActivity}</td>
+              {onRemove && (
+                <td className="p-2">
+                  <button
+                    type="button"
+                    className="rounded bg-red-600 px-2 py-0.5 text-sm font-medium text-white"
+                    onClick={() => onRemove(user._id)}
+                  >
+                    Remove
+                  </button>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

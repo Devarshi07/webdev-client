@@ -1,75 +1,52 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useAccountContext } from "../account/AccountContext";
 import CourseCard from "./CourseCard";
+import {
+  emptyCourse,
+  useCoursesStore,
+  type Course,
+} from "../store/coursesStore";
+import { useAccountContext } from "../account/AccountContext";
 import * as client from "../courses/client";
-type Course = {
-  _id: string;
-  name: string;
-  number: string;
-  startDate: string;
-  endDate: string;
-  term: string;
-  department: string;
-  credits: number;
-  description: string;
-  image: string;
-};
-const emptyCourse: Course = {
-  _id: "0",
-  name: "New Course",
-  number: "New Number",
-  startDate: "2023-09-10",
-  endDate: "2023-12-15",
-  term: "",
-  department: "D123",
-  credits: 4,
-  description: "New Description",
-  image: "/images/reactjs.jpg",
-};
 export default function Dashboard() {
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [myCourses, setMyCourses] = useState<Course[]>([]);
+  const courses = useCoursesStore((state) => state.courses);
+  const setCourses = useCoursesStore((state) => state.setCourses);
   const [course, setCourse] = useState<Course>(emptyCourse);
+  const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
   const { currentUser } = useAccountContext();
   const [showAllCourses, setShowAllCourses] = useState(false);
-  const fetchCourses = async () => {
+  const reload = async () => {
     try {
-      const allCourses = await client.fetchAllCourses();
-      setCourses(allCourses);
+      setCourses(await client.fetchAllCourses());
       if (currentUser) {
-        const enrolledCourses = await client.findMyCourses();
-        setMyCourses(enrolledCourses);
+        const mine = await client.findMyCourses();
+        setEnrolledIds(mine.map((item: { _id: string }) => item._id));
+      } else {
+        setEnrolledIds([]);
       }
     } catch {
       setCourses([]);
     }
   };
   useEffect(() => {
-    fetchCourses();
+    reload();
   }, [currentUser]);
   const onAddCourse = async () => {
     await client.createCourse(course);
-    await fetchCourses();
+    await reload();
   };
   const onUpdateCourse = async () => {
     await client.updateCourse(course);
-    await fetchCourses();
+    await reload();
   };
   const onDeleteCourse = async (courseId: string) => {
     await client.deleteCourse(courseId);
-    await fetchCourses();
+    await reload();
   };
-  const enroll = async (userId: string, courseId: string) => {
-    await client.enrollIntoCourse(userId, courseId);
-    await fetchCourses();
-  };
-  const unenroll = async (userId: string, courseId: string) => {
-    await client.unenrollFromCourse(userId, courseId);
-    await fetchCourses();
-  };
-  const isEnrolled = (id: string) => myCourses.some((c) => c._id === id);
-  const visibleCourses = currentUser && !showAllCourses ? myCourses : courses;
+  const visibleCourses =
+    currentUser && !showAllCourses
+      ? courses.filter((c) => enrolledIds.includes(c._id))
+      : courses;
   const canManage = !currentUser || currentUser.role === "FACULTY";
   return (
     <div id="wd-dashboard">
@@ -135,7 +112,7 @@ export default function Dashboard() {
             aria-label="Start date"
             type="date"
             className="mb-2 block rounded border px-3 py-1.5"
-            value={course.startDate}
+            value={course.startDate.slice(0, 10)}
             onChange={(e) =>
               setCourse({ ...course, startDate: e.target.value })
             }
@@ -152,32 +129,15 @@ export default function Dashboard() {
         className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
       >
         {visibleCourses.map((c) => (
-          <div key={c._id}>
-            <CourseCard
-              course={c}
-              canManage={canManage}
-              onEdit={() => setCourse(c)}
-              onDelete={() => onDeleteCourse(c._id)}
-            />
-            {currentUser &&
-              (isEnrolled(c._id) ? (
-                <button
-                  type="button"
-                  className="mt-2 rounded bg-red-600 px-3 py-1.5 text-white"
-                  onClick={() => unenroll(currentUser._id, c._id)}
-                >
-                  Unenroll
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="mt-2 rounded bg-green-600 px-3 py-1.5 text-white"
-                  onClick={() => enroll(currentUser._id, c._id)}
-                >
-                  Enroll
-                </button>
-              ))}
-          </div>
+          <CourseCard
+            key={c._id}
+            course={c}
+            canManage={canManage}
+            enrolledIds={enrolledIds}
+            onChange={reload}
+            onEdit={() => setCourse(c)}
+            onDelete={() => onDeleteCourse(c._id)}
+          />
         ))}
       </div>
     </div>
