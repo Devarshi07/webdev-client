@@ -6,6 +6,7 @@ import {
   ASSIGNMENT_GROUPS,
   QUIZ_TYPES,
   SHOW_CORRECT_ANSWERS,
+  dateProblem,
   fromInputValue,
   toInputValue,
   totalPoints,
@@ -61,6 +62,7 @@ export default function QuizDetailsEditor() {
   const quiz = useQuizEditorStore((state) => state.quiz);
   const updateQuiz = useQuizEditorStore((state) => state.updateQuiz);
   if (!quiz) return null;
+  const datesProblem = dateProblem(quiz);
   return (
     <div id="wd-quiz-details-editor" className="space-y-5">
       <div>
@@ -267,6 +269,8 @@ export default function QuizDetailsEditor() {
               type="datetime-local"
               id="wd-quiz-due-date"
               value={toInputValue(quiz.dueDate)}
+              min={toInputValue(quiz.availableDate) || undefined}
+              max={toInputValue(quiz.untilDate) || undefined}
               onChange={(e) => updateQuiz({ dueDate: fromInputValue(e.target.value) })}
               className={inputClass}
             />
@@ -280,6 +284,7 @@ export default function QuizDetailsEditor() {
                 type="datetime-local"
                 id="wd-quiz-available-date"
                 value={toInputValue(quiz.availableDate)}
+                max={toInputValue(quiz.untilDate) || undefined}
                 onChange={(e) =>
                   updateQuiz({ availableDate: fromInputValue(e.target.value) })
                 }
@@ -294,6 +299,7 @@ export default function QuizDetailsEditor() {
                 type="datetime-local"
                 id="wd-quiz-until-date"
                 value={toInputValue(quiz.untilDate)}
+                min={toInputValue(quiz.availableDate) || undefined}
                 onChange={(e) =>
                   updateQuiz({ untilDate: fromInputValue(e.target.value) })
                 }
@@ -301,6 +307,15 @@ export default function QuizDetailsEditor() {
               />
             </div>
           </div>
+          {datesProblem && (
+            <p
+              id="wd-quiz-dates-error"
+              role="alert"
+              className="m-0 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700"
+            >
+              {datesProblem}
+            </p>
+          )}
         </div>
       </Row>
     </div>

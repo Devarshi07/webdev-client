@@ -156,6 +156,25 @@ export const availabilityOf = (
   return { status: "AVAILABLE", label: "Available" };
 };
 
+// Returns what is wrong with the order of the quiz dates, or "" if nothing.
+export const dateProblem = (
+  quiz: Pick<Quiz, "dueDate" | "availableDate" | "untilDate">,
+) => {
+  const due = quiz.dueDate ? new Date(quiz.dueDate) : null;
+  const from = quiz.availableDate ? new Date(quiz.availableDate) : null;
+  const until = quiz.untilDate ? new Date(quiz.untilDate) : null;
+  if (from && until && from >= until) {
+    return "Available from must be before Until.";
+  }
+  if (due && from && due < from) {
+    return "The Due date can't be before Available from.";
+  }
+  if (due && until && due > until) {
+    return "The Due date can't be after Until.";
+  }
+  return "";
+};
+
 // <input type="datetime-local"> works in local time without a zone,
 // while the server stores ISO dates.
 export const toInputValue = (iso: string | null | undefined) => {

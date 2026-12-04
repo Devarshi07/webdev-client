@@ -7,7 +7,7 @@ import { MdDoNotDisturbAlt } from "react-icons/md";
 import { isFaculty, useAccountContext } from "../../../../../account/AccountContext";
 import { useQuizEditorStore } from "../../../../../store/quizEditorStore";
 import * as client from "../../client";
-import { totalPoints } from "../../types";
+import { dateProblem, totalPoints } from "../../types";
 export default function QuizEditorLayout({ children }: { children: ReactNode }) {
   const { cid, qid } = useParams<{ cid: string; qid: string }>();
   const pathname = usePathname() ?? "";
@@ -28,18 +28,29 @@ export default function QuizEditorLayout({ children }: { children: ReactNode }) 
     setQuiz(null);
     client.findQuizById(qid).then(setQuiz);
   }, [qid, currentUser]);
+  // A save error is out of date as soon as the quiz is edited again.
+  useEffect(() => {
+    setError("");
+  }, [quiz]);
   if (!quiz || quiz._id !== qid) return null;
   const save = async (publish: boolean) => {
     if (!quiz.title.trim()) {
       setError("The quiz needs a title.");
       return;
     }
+    const problem = dateProblem(quiz);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setSaving(true);
     try {
       await client.updateQuiz(publish ? { ...quiz, published: true } : quiz);
       router.push(publish ? listUrl : `${listUrl}/${qid}`);
-    } catch {
-      setError("Could not save the quiz. Try again.");
+    } catch (e: unknown) {
+      const message = (e as { response?: { data?: { message?: string } } })
+        .response?.data?.message;
+      setError(message ?? "Could not save the quiz. Try again.");
       setSaving(false);
     }
   };

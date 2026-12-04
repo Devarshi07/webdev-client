@@ -62,6 +62,10 @@ Browser ──► Next.js client (Vercel) ──axios, session cookie──► E
 - **One unsaved copy for both editor tabs.** The Details and Questions tabs
   edit the same draft in a Zustand store, so switching tabs keeps your edits.
   **Save** writes the whole quiz. **Cancel** throws the draft away.
+- **Quiz dates must be in order.** *Available from* must come before
+  *Until*, and the *Due* date must fall between them. The editor shows the
+  problem under the dates and won't save, and the server rejects the same
+  cases.
 - **Fill-in-the-blank answers are compared case-insensitively** and ignore
   extra spaces at either end.
 - **Lock Questions After Answering** only applies with **One Question at a
