@@ -5,6 +5,7 @@ import * as client from "../../../client";
 import * as accountClient from "../../../../account/client";
 import {
   emptyUser,
+  isFaculty,
   useAccountContext,
   type User,
 } from "../../../../account/AccountContext";
@@ -16,7 +17,7 @@ export default function PeopleTablePage() {
   const { currentUser } = useAccountContext();
   const [allUsers, setAllUsers] = useState<User[]>([]);
   const [user, setUser] = useState(emptyUser);
-  const canManage = !currentUser || currentUser.role === "FACULTY";
+  const canManage = isFaculty(currentUser);
   const fetchUsers = async () => {
     const enrolled = await client.findUsersForCourse(cid);
     setUsers(enrolled);
@@ -75,6 +76,7 @@ export default function PeopleTablePage() {
       <PeopleTable
         users={users}
         fetchUsers={() => void fetchUsers()}
+        canEdit={canManage}
         onRemove={canManage ? (userId) => void unenroll(userId) : undefined}
       />
     </div>

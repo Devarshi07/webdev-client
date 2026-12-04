@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { useAccountContext } from "../../../account/AccountContext";
+import { isFaculty, useAccountContext } from "../../../account/AccountContext";
 import { FaPlus, FaSearch } from "react-icons/fa";
 import AssignmentItem from "./AssignmentItem";
 import AssignmentDeleteDialog from "./AssignmentDeleteDialog";
@@ -17,7 +17,7 @@ type Assignment = {
 export default function Assignments() {
   const { cid } = useParams<{ cid: string }>();
   const { currentUser } = useAccountContext();
-  const canManage = !currentUser || currentUser.role === "FACULTY";
+  const canManage = isFaculty(currentUser);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const fetchAssignments = async () => {

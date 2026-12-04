@@ -9,17 +9,30 @@ export default function Signin() {
     username: "",
     password: "",
   });
+  const [error, setError] = useState("");
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
   const signin = async () => {
-    const user = await client.signin(credentials);
-    if (!user) return;
-    setCurrentUser(user);
-    router.push("/dashboard");
+    try {
+      const user = await client.signin(credentials);
+      if (!user) return;
+      setCurrentUser(user);
+      router.push("/dashboard");
+    } catch {
+      setError("Invalid username or password");
+    }
   };
   return (
     <div id="wd-signin-screen" className="w-full max-w-sm">
       <h1 className="mb-3 text-2xl font-semibold">Sign in</h1>
+      {error && (
+        <div
+          id="wd-signin-error"
+          className="mb-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
+          {error}
+        </div>
+      )}
       <input
         aria-label="Username"
         placeholder="username"

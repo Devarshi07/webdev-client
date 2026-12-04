@@ -5,6 +5,7 @@ import Module, { type CourseModule } from "./Module";
 import ModulesControls from "./ModulesControls";
 import * as client from "../../client";
 import { useModulesStore } from "../../../store/modulesStore";
+import { isFaculty, useAccountContext } from "../../../account/AccountContext";
 
 export default function Modules() {
   const { cid } = useParams();
@@ -15,6 +16,8 @@ export default function Modules() {
   const deleteModule = useModulesStore((state) => state.deleteModule);
   const updateModule = useModulesStore((state) => state.updateModule);
   const editModule = useModulesStore((state) => state.editModule);
+  const { currentUser } = useAccountContext();
+  const canManage = isFaculty(currentUser);
   const load = async () => {
     setModules(await client.findModulesForCourse(courseId));
   };
@@ -37,7 +40,7 @@ export default function Modules() {
   };
   return (
     <div>
-      <ModulesControls addModule={onAddModule} />
+      {canManage && <ModulesControls addModule={onAddModule} />}
       <ul id="wd-modules" className="m-0 list-none p-0">
         {modules.map((module) => (
           <Module
@@ -47,6 +50,7 @@ export default function Modules() {
             onUpdateModule={onUpdateModule}
             editModule={editModule}
             deleteModule={onRemoveModule}
+            canManage={canManage}
           />
         ))}
       </ul>

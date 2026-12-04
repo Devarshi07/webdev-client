@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import CourseCard from "./CourseCard";
 import {
   emptyCourse,
   useCoursesStore,
   type Course,
 } from "../store/coursesStore";
-import { useAccountContext } from "../account/AccountContext";
+import { isFaculty, useAccountContext } from "../account/AccountContext";
 import * as client from "../courses/client";
 export default function Dashboard() {
   const courses = useCoursesStore((state) => state.courses);
@@ -15,22 +16,25 @@ export default function Dashboard() {
   const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
   const { currentUser } = useAccountContext();
   const [showAllCourses, setShowAllCourses] = useState(false);
+  const router = useRouter();
   const reload = async () => {
     try {
       setCourses(await client.fetchAllCourses());
-      if (currentUser) {
-        const mine = await client.findMyCourses();
-        setEnrolledIds(mine.map((item: { _id: string }) => item._id));
-      } else {
-        setEnrolledIds([]);
-      }
+      const mine = await client.findMyCourses();
+      setEnrolledIds(mine.map((item: { _id: string }) => item._id));
     } catch {
       setCourses([]);
+      setEnrolledIds([]);
     }
   };
   useEffect(() => {
+    if (!currentUser) {
+      router.replace("/account/signin");
+      return;
+    }
     reload();
   }, [currentUser]);
+  if (!currentUser) return null;
   const onAddCourse = async () => {
     await client.createCourse(course);
     await reload();
@@ -43,25 +47,22 @@ export default function Dashboard() {
     await client.deleteCourse(courseId);
     await reload();
   };
-  const visibleCourses =
-    currentUser && !showAllCourses
-      ? courses.filter((c) => enrolledIds.includes(c._id))
-      : courses;
-  const canManage = !currentUser || currentUser.role === "FACULTY";
+  const visibleCourses = showAllCourses
+    ? courses
+    : courses.filter((c) => enrolledIds.includes(c._id));
+  const canManage = isFaculty(currentUser);
   return (
     <div id="wd-dashboard">
       <div className="flex items-center justify-between">
         <h1 id="wd-dashboard-title">Dashboard</h1>
-        {currentUser && (
-          <button
-            type="button"
-            id="wd-enrollments-toggle"
-            className="rounded bg-blue-600 px-3 py-1.5 text-white"
-            onClick={() => setShowAllCourses(!showAllCourses)}
-          >
-            Enrollments
-          </button>
-        )}
+        <button
+          type="button"
+          id="wd-enrollments-toggle"
+          className="rounded bg-blue-600 px-3 py-1.5 text-white"
+          onClick={() => setShowAllCourses(!showAllCourses)}
+        >
+          {showAllCourses ? "My Courses" : "Enrollments"}
+        </button>
       </div>
       <hr />
       {canManage && (
@@ -121,9 +122,17 @@ export default function Dashboard() {
         </div>
       )}
       <h2 id="wd-dashboard-published">
-        Published Courses ({visibleCourses.length})
+        {showAllCourses ? "All Courses" : "Published Courses"} (
+        {visibleCourses.length})
       </h2>
       <hr />
+      {visibleCourses.length === 0 && (
+        <p id="wd-dashboard-empty" className="text-neutral-600">
+          {canManage
+            ? "You have not created any courses yet. Use the New Course form above to add one."
+            : "You are not enrolled in any courses yet. Click Enrollments to browse all courses and enroll."}
+        </p>
+      )}
       <div
         id="wd-dashboard-courses"
         className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
@@ -132,7 +141,7 @@ export default function Dashboard() {
           <CourseCard
             key={c._id}
             course={c}
-            canManage={canManage}
+            canManage={canManage && enrolledIds.includes(c._id)}
             enrolledIds={enrolledIds}
             onChange={reload}
             onEdit={() => setCourse(c)}

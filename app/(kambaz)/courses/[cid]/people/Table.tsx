@@ -7,17 +7,19 @@ export default function PeopleTable({
   users = [],
   fetchUsers,
   onRemove,
+  canEdit = true,
 }: {
   users?: User[];
   fetchUsers?: () => void;
   onRemove?: (userId: string) => void;
+  canEdit?: boolean;
 }) {
   const [showDetails, setShowDetails] = useState(false);
   const [showUserId, setShowUserId] = useState<string | null>(null);
   return (
     <div id="wd-people-table" className="overflow-x-auto">
       {showDetails && (
-        <PeopleDetails uid={showUserId} onClose={() => {
+        <PeopleDetails uid={showUserId} canEdit={canEdit} onClose={() => {
             setShowDetails(false);
             fetchUsers?.();
           }} />

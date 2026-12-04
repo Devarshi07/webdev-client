@@ -18,9 +18,7 @@ export default function CoursesLayout({
   const { currentUser } = useAccountContext();
   const router = useRouter();
   const fetchCourse = async () => {
-    const courses = currentUser
-      ? await client.findMyCourses()
-      : await client.fetchAllCourses();
+    const courses = await client.findMyCourses();
     const found = courses.find((c: { _id: string }) => c._id === courseId);
     if (!found) {
       router.push("/dashboard");
@@ -29,6 +27,10 @@ export default function CoursesLayout({
     setCourse(found);
   };
   useEffect(() => {
+    if (!currentUser) {
+      router.replace("/account/signin");
+      return;
+    }
     fetchCourse();
   }, [courseId, currentUser]);
   if (!course) return null;

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useAccountContext } from "../../../../account/AccountContext";
+import { isFaculty, useAccountContext } from "../../../../account/AccountContext";
 import * as client from "../client";
 type Assignment = {
   _id: string;
@@ -37,7 +37,7 @@ export default function AssignmentEditor() {
   useEffect(() => {
     if (aid !== "new") fetchAssignment();
   }, [aid]);
-  const canManage = !currentUser || currentUser.role === "FACULTY";
+  const canManage = isFaculty(currentUser);
   const listUrl = `/courses/${cid}/assignments`;
   if (aid === "new" ? !canManage : assignment._id !== aid) {
     return <Link href={listUrl}>Back to Assignments</Link>;

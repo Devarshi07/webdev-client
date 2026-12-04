@@ -1,0 +1,13 @@
+.wd-rich-text .ql-container {
+  min-height: 140px;
+  font-size: 0.95rem;
+}
+.wd-rich-text .ql-editor {
+  min-height: 140px;
+}
+.ql-snow .ql-editor.wd-html-content {
+  padding: 0;
+  height: auto;
+  overflow: visible;
+  font-size: 1rem;
+}

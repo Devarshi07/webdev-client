@@ -23,6 +23,9 @@ export function useAccountContext() {
   return value;
 }
 
+export const isFaculty = (user: { role?: string } | null | undefined) =>
+  user?.role === "FACULTY";
+
 export const emptyUser: User = {
   _id: "",
   username: "",
