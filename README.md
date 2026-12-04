@@ -5,7 +5,7 @@ with a **Quizzes** section for the final project. The HTTP API lives in
 [webdev-server](https://github.com/Devarshi07/webdev-server/tree/project).
 
 - Design and user guide: [DESIGN.md](DESIGN.md)
-- Team: Devarshi Anil Mahajan (CS 5610-09 · CRN 21441)
+- Team: Devarshi Anil Mahajan and Sarthak Vikas Sonawane (CS 5610-09 · CRN 21441)
 
 ## Features
 

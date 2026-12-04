@@ -1,5 +1,8 @@
 // Project landing page: team member names, course sections and repository links.
-const TEAM = [{ name: "Devarshi Anil Mahajan", section: "CS 5610-09 · CRN 21441" }];
+const TEAM = [
+  { name: "Devarshi Anil Mahajan", section: "CS 5610-09 · CRN 21441" },
+  { name: "Sarthak Vikas Sonawane", section: "CS 5610-09 · CRN 21441" },
+];
 const REPOSITORIES = [
   {
     id: "wd-landing-client-repo",

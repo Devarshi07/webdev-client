@@ -1,6 +1,6 @@
 # Kambaz Quizzes — design and user guide
 
-CS5610 Web Development final project · Devarshi Anil Mahajan · CS 5610-09 · CRN 21441
+CS5610 Web Development final project · Devarshi Anil Mahajan and Sarthak Vikas Sonawane · CS 5610-09 · CRN 21441
 
 ## Goals
 
